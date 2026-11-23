@@ -8,7 +8,7 @@ Ideal cuando la IP cambia despues de reinicios del equipo o de la red. Soporta m
 
 - Linux con `bash`
 - `sudo`
-- comandos de red basicos: `arp`, `ping`, `crontab`
+- comandos de red basicos: `arp`, `ping`, `crontab` y `flock`
 
 ## Instalacion desde consola (paso a paso)
 
@@ -42,10 +42,8 @@ sudo bash instalar_actualizador.sh
   - Ejemplo: `ec:71:db:34:c6:2f`
 - Alias/hostname local
   - Ejemplo: `camara-patio.local`
-- Ejecutar al reinicio con delay
-  - Respuesta: `Y` o `N`
-- Hora diaria en formato militar de 4 digitos (`HHMM`)
-  - Ejemplos: `0300`, `1550`, `0010`
+
+En una instalacion nueva se programa automaticamente cada 3 minutos y al arrancar, tras una espera de 120 segundos.
 
 ## Agregar mas dispositivos
 
@@ -63,6 +61,8 @@ El instalador detecta la configuracion existente, muestra los dispositivos ya co
 - Configuracion: `/etc/mac2ip_hostname.conf`
 - Log: `/var/log/mac2ip_hostname.log`
 - Tareas en `crontab` de root (bloque gestionado)
+
+Los alias se escriben en `/etc/hosts` de este equipo: no se anuncian automaticamente a otros dispositivos de la red.
 
 ## Comandos utiles despues de instalar
 
@@ -153,11 +153,11 @@ sudo nano /etc/cloud/cloud.cfg
 
 ## Escaneo de red
 
-El script escanea la red local con ping para poblar la tabla ARP y encontrar los dispositivos.
+En cada ejecucion, el script escanea la red local con ping para actualizar la tabla ARP y encontrar cambios de IP. Un bloqueo evita que se solapen ejecuciones.
 
 Caracteristicas del escaneo:
 - **Orden aleatorio**: las IPs se escanean en orden aleatorio (requiere `shuf`, incluido en coreutils) para evitar que dispositivos con proteccion anti-escaneo ignoren barridos secuenciales.
-- **Lotes**: los pings se envian en lotes de 50 con pausas entre ellos para no saturar la red.
+- **Lotes**: los pings se envian en lotes de 15 con pausas entre ellos para no saturar la red.
 - **Reintentos**: se realizan hasta 2 rondas de escaneo. Si todos los dispositivos se encuentran en la primera ronda, la segunda se omite.
 
 ## Solucion de problemas rapida

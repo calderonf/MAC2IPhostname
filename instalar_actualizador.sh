@@ -55,56 +55,11 @@ prompt_alias() {
     done
 }
 
-prompt_reboot_option() {
-    local input
-    while true; do
-        read -r -p "Ejecutar tambien al reinicio con delay de ${REBOOT_DELAY_SECONDS}s? (Y/N): " input
-        input="$(echo "$input" | tr '[:lower:]' '[:upper:]')"
-
-        if [ "$input" = "Y" ] || [ "$input" = "N" ]; then
-            RUN_AT_REBOOT="$input"
-            return
-        fi
-
-        echo "Respuesta invalida. Escribe Y o N."
-    done
-}
-
-prompt_daily_time() {
-    local input hh mm
-    while true; do
-        read -r -p "Hora diaria en formato militar HHMM (ej: 0300, 1550, 0010): " input
-
-        if [[ "$input" =~ ^[0-9]{4}$ ]]; then
-            hh="${input:0:2}"
-            mm="${input:2:2}"
-
-            if [ $((10#$hh)) -le 23 ] && [ $((10#$mm)) -le 59 ]; then
-                DAILY_HOUR="$hh"
-                DAILY_MINUTE="$mm"
-                return
-            fi
-        fi
-
-        echo "Hora invalida. Debe estar entre 0000 y 2359."
-    done
-}
-
 build_desired_cron_block() {
-    local daily_line reboot_line
-    daily_line="$((10#$DAILY_MINUTE)) $((10#$DAILY_HOUR)) * * * $SCRIPT_PATH"
-
     DESIRED_CRON_BLOCK="$CRON_BEGIN
 # Gestionado por instalar_actualizador.sh
-$daily_line"
-
-    if [ "$RUN_AT_REBOOT" = "Y" ]; then
-        reboot_line="@reboot sleep $REBOOT_DELAY_SECONDS && $SCRIPT_PATH"
-        DESIRED_CRON_BLOCK="$DESIRED_CRON_BLOCK
-$reboot_line"
-    fi
-
-    DESIRED_CRON_BLOCK="$DESIRED_CRON_BLOCK
+*/3 * * * * $SCRIPT_PATH
+@reboot sleep $REBOOT_DELAY_SECONDS && $SCRIPT_PATH
 $CRON_END"
 }
 
@@ -305,12 +260,6 @@ main() {
     # Agregar nuevo dispositivo al array
     DEVICES_TO_WRITE+=("$NEW_MAC $NEW_ALIAS")
 
-    # Solo pedir cron si es primera instalacion
-    if [ "$adding_to_existing" -eq 0 ]; then
-        prompt_reboot_option
-        prompt_daily_time
-    fi
-
     echo "Generando configuracion en $CONFIG_FILE ..."
     write_config_file
 
@@ -356,8 +305,8 @@ main() {
 
     if [ "$adding_to_existing" -eq 0 ]; then
         echo "Programacion:"
-        echo "  Diario: $DAILY_HOUR:$DAILY_MINUTE"
-        echo "  En reinicio: $RUN_AT_REBOOT"
+        echo "  Cada 3 minutos"
+        echo "  Al reiniciar, despues de ${REBOOT_DELAY_SECONDS} segundos"
         echo ""
     fi
 

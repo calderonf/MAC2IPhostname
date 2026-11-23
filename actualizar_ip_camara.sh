@@ -293,6 +293,13 @@ main() {
         exit 1
     fi
 
+    # El arranque y cron pueden coincidir; evita escrituras simultaneas.
+    exec 9>/run/lock/mac2ip_hostname.lock
+    if ! flock -n 9; then
+        echo "Ya hay una actualizacion en curso; se omite esta ejecucion."
+        exit 0
+    fi
+
     validate_config
 
     log "========================================="
@@ -308,24 +315,8 @@ main() {
         log "Se actualizara tambien el template: $CLOUD_INIT_TEMPLATE"
     fi
 
-    # Primer intento: buscar todas las MACs en ARP actual
-    local need_scan=0
-    for entry in "${DEVICE_LIST[@]}"; do
-        local mac
-        mac="$(echo "$entry" | awk '{print $1}')"
-        local ip
-        ip="$(find_ip_by_mac "$mac")"
-        if [ -z "$ip" ]; then
-            need_scan=1
-            break
-        fi
-    done
-
-    # Escanear red (con reintentos) si al menos un dispositivo no se encontro
-    if [ "$need_scan" -eq 1 ]; then
-        log "Al menos un dispositivo no encontrado en ARP, iniciando escaneo"
-        scan_network "$NETWORK_RANGE" 2
-    fi
+    # No confiar solo en ARP: una entrada antigua puede ocultar una IP nueva.
+    scan_network "$NETWORK_RANGE" 2
 
     # Procesar cada dispositivo
     local errors=0

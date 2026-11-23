@@ -12,13 +12,9 @@ INSTALACION RAPIDA - MAC2IP hostname
 El instalador solo te pedira:
 - MAC objetivo
 - Alias/hostname
-- Y o N para ejecutar al reinicio con delay
-- Hora diaria en formato HHMM (4 digitos)
 
-Ejemplos de hora:
-- 0300 = 3:00 AM
-- 1550 = 3:50 PM
-- 0010 = 12:10 AM
+En una instalacion nueva, se ejecuta cada 3 minutos y al iniciar
+con un retardo de 120 segundos.
 
 Agregar mas camaras/dispositivos:
 - Ejecuta de nuevo: sudo bash instalar_actualizador.sh

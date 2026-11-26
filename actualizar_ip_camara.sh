@@ -7,6 +7,9 @@
 
 set -u
 
+# Cron puede iniciar el script sin los directorios de arp e ip en PATH.
+export PATH="${PATH:-/usr/bin:/bin}:/usr/sbin:/sbin"
+
 CONFIG_FILE="${CONFIG_FILE:-/etc/mac2ip_hostname.conf}"
 DEFAULT_LOG_FILE="/var/log/mac2ip_hostname.log"
 CLOUD_INIT_TEMPLATE="/etc/cloud/templates/hosts.debian.tmpl"
@@ -54,6 +57,11 @@ validate_config() {
 
     if [ -z "${LOG_FILE:-}" ]; then
         LOG_FILE="$DEFAULT_LOG_FILE"
+    fi
+
+    if ! command -v arp >/dev/null 2>&1; then
+        log "ERROR: No se encontro el comando arp. Instala el paquete net-tools."
+        exit 1
     fi
 
     if [ -z "${NETWORK_RANGE:-}" ]; then
